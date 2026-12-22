@@ -463,6 +463,45 @@ ctg\t.\tmRNA\t1\t5\t.\t+\t.\tID=m;Parent=a`,
     expect(result[0]!.name).toBe('Test Gene')
   })
 
+  // `sort` puts a CDS line ahead of its gene, and prokaryote files key both by
+  // locus tag
+  it.each([
+    ['ahead of', ['CDS', 'gene']],
+    ['after', ['gene', 'CDS']],
+  ])(
+    'nests a child sharing its parent’s ID when it sorts %s it',
+    (_, types) => {
+      const lines = types.map(
+        type =>
+          `chr1\t.\t${type}\t1\t99\t.\t+\t.\tID=b1${type === 'CDS' ? ';Parent=b1' : ''}`,
+      )
+      for (const parsed of [parseLines(lines), parseLinesLazy(lines)]) {
+        expect(parsed.map(f => f.type)).toEqual(['gene'])
+        expect(parsed[0]!.subfeatures.map(f => f.type)).toEqual(['CDS'])
+      }
+    },
+  )
+
+  it('returns a feature naming only itself as Parent', () => {
+    const parsed = parseLines([
+      'chr1\t.\ttranscript\t1\t99\t.\t+\t.\tID=t1;Parent=t1',
+    ])
+    expect(parsed.map(f => f.type)).toEqual(['transcript'])
+    expect(parsed[0]!.subfeatures).toEqual([])
+  })
+
+  it('drops a line whose start or end is not a number', () => {
+    const lines = [
+      'chr1\t.\tgene\t1\t99\t.\t+\t.\tID=g1',
+      'chr1\t.\texon\tNA\t50\t.\t+\t.\tParent=g1',
+      'chr1\t.\tgene\t200\tNA\t.\t+\t.\tID=g2',
+    ]
+    for (const parsed of [parseLines(lines), parseLinesLazy(lines)]) {
+      expect(parsed).toHaveLength(1)
+      expect(parsed[0]!.subfeatures).toEqual([])
+    }
+  })
+
   it('parseRecords pairs each top-level feature with its originating record', () => {
     const records = [
       {

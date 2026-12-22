@@ -73,8 +73,9 @@ function toStringArray(value: unknown): string[] {
  *   later line turns out to define one of them
  * - `folded`: a further line of a parentless feature already collected, now a
  *   segment under it
+ * - `malformed`: its start or end is not a number, so it is dropped
  */
-type LinkStatus = 'top-level' | 'attached' | 'orphaned' | 'folded'
+type LinkStatus = 'top-level' | 'attached' | 'orphaned' | 'folded' | 'malformed'
 
 interface Linkable<F> {
   type: string | null
@@ -172,14 +173,20 @@ function linkResolved<F extends Linkable<F>>(
   parents: string[],
   { byId, orphans, split, continuations }: LinkState<F>,
 ): LinkStatus {
+  if (Number.isNaN(feature.start) || Number.isNaN(feature.end)) {
+    return 'malformed'
+  }
+
   // Only the first line of an ID registers it. A further line with no parent
   // has nowhere else to go, so it folds into that first line — unless the first
   // line already has children, or is of another type: then the ID is a
   // duplicate (two genes both named by their symbol), not one feature over
   // several lines, and the line stands on its own. A further line with parents
   // attaches to them as its own segment, and foldContinuations decides at the
-  // end whether its ID turned out to be one feature.
-  if (id) {
+  // end whether its ID turned out to be one feature. A line naming its own ID
+  // as Parent shares that ID with its parent, so it never registers it: sorted
+  // ahead of the parent, it would attach to itself and be lost.
+  if (id && !parents.includes(id)) {
     const first = byId.get(id)
     if (first === undefined) {
       byId.set(id, feature)
