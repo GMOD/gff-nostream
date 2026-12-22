@@ -1,3 +1,9 @@
+## [5.7.0](https://github.com/GMOD/gff-nostream/compare/v5.6.6...v5.7.0) (2026-12-22)
+
+### Bug Fixes
+
+- A line sharing its parent's ID no longer becomes its own parent, and a line with a non-numeric coordinate is dropped ([5735e8b](https://github.com/GMOD/gff-nostream/commit/5735e8b20f8493ea026b774d0877a79587ce942d))
+
 ## [5.6.6](https://github.com/GMOD/gff-nostream/compare/v5.6.5...v5.6.6) (2026-11-15)
 
 ### Chores
